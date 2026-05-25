@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16
+    container_name: analog_clock_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-clock_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clock_password}
+      POSTGRES_DB: ${POSTGRES_DB:-clock_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: analog_clock_backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://clock_user:clock_password@db:5432/clock_db}
+      SECRET_KEY: ${SECRET_KEY:-replace-this-secret-key}
+      ALGORITHM: ${ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      UPLOAD_DIR: ${UPLOAD_DIR:-app/uploads}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/app/uploads:/app/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: analog_clock_frontend
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

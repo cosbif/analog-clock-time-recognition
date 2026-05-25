@@ -1,0 +1,8 @@
+.venv
+__pycache__
+.pytest_cache
+datasets/synthetic_clocks/images
+datasets/synthetic_clocks/labels.csv
+datasets/ticktockvqa
+datasets/external
+app/uploads
